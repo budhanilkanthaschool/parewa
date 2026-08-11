@@ -41,7 +41,7 @@ function AuthorDetailsCard({
               className="h-18 w-18 shrink-0 rounded-full object-cover"
             />
           ) : (
-            <div className="flex h-18 w-18 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-medium text-foreground">
+            <div className="flex h-18 w-18 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-medium text-background">
               {displayName.charAt(0).toUpperCase()}
             </div>
           )}
