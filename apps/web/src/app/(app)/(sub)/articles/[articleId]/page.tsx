@@ -129,8 +129,8 @@ export default async function Page({ params }: Props) {
       </div>
       <div className="authors-details w-full max-w-3xl">
         <AuthorDetailsCard
-          displayName={article?.author?.displayName}
-          role={article?.author?.role}
+          displayName={article.author?.displayName ?? "Unknown author"}
+          role={article.author?.role}
           publishedAt={article.publishedAt}
           tags={article?.tags ?? []}
           displayPictureUrl={article?.author?.displayPicture ? urlFor(article?.author?.displayPicture).url() : ""}

@@ -56,7 +56,7 @@ async function Main() {
           ? urlFor(article.featuredImage).url()
           : 'https://placehold.co/960x640/png',
         title: article.title,
-        author: article.author.displayName,
+        author: article.author?.displayName ?? 'Unknown author',
         one_liner: article.oneLiner ?? '',
         tag: typeof firstTag === 'string' ? firstTag : 'news',
         orientation: ORIENTATIONS[index % ORIENTATIONS.length],

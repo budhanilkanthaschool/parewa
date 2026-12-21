@@ -16,7 +16,7 @@ function CategoryArticlesSection({ article }: CategoryArticlesSectionProps) {
     ? new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric" }).format(new Date(article.publishedAt))
     : "Recently";
 
-  const authorLabel = article.author.displayName;
+  const authorLabel = article.author?.displayName ?? "Unknown author";
 
   const imageUrl = article.featuredImage?.asset?._ref ? urlFor(article.featuredImage).width(800).height(520).url() : null;
 

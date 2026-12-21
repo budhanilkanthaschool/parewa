@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "newsletter:migrate": "node --experimental-strip-types --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/migrate-newsletter.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",

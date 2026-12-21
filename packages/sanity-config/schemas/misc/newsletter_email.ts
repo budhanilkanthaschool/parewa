@@ -6,6 +6,7 @@ export default defineType({
   title: 'Newsletter Email',
   icon: Mail,
   type: 'document',
+  readOnly: true,
   fields: [
     // Subscriber info
     defineField({

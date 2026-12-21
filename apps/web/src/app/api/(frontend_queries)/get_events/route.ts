@@ -18,13 +18,6 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
 
-    // Let's just by default convert the date to NPT
-    // Date String "yyyy-mm-dd" is expected
-    // We return the list of events happing at that date
-
-    // The Data in Sanity's Content Lake is always stoed in UTC
-    // So, wee need to convert the date on the frontend side to UTC then request, and convert back to local time
-
     const date = searchParams.get("date");
 
     const schemaVerification = DateStringSchema.safeParse(date);
@@ -39,19 +32,15 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Parse the UTC date string directly without timezone assumptions
-    const utcDate = new Date(`${schemaVerification.data}T00:00:00Z`).toISOString();
-
-    const endDate = new Date(utcDate);
-
+    // Match the calendar day in the timezone used by Sanity Studio.
+    const startDate = new Date(`${schemaVerification.data}T00:00:00+05:45`);
+    const endDate = new Date(startDate);
     endDate.setUTCDate(endDate.getUTCDate() + 1);
-
-    const endDateString = endDate.toISOString();
 
     const events = await client.fetch(GET_EVENTS_QUERY,
       {
-        startDate: utcDate,
-        endDate: endDateString,
+        startDate: startDate.toISOString(),
+        endDate: endDate.toISOString(),
       }
     )
 

@@ -15,7 +15,7 @@ const ArticleFieldsSchema = z.object({
   content: PortableTextContentSchema.nullish(),
   featuredImage: SanityImageSchema.nullish(),
   imageDescription: z.string().nullish(),
-  author: ArticleAuthorSchema,
+  author: ArticleAuthorSchema.nullish(),
   category: CategoriesSchema,
   tags: z.array(z.string()).nullish(),
   publishedAt: z.string(),

@@ -22,4 +22,8 @@ export default defineConfig({
   schema: {
     types: schemaTypes,
   },
+  document: {
+    newDocumentOptions: (options) =>
+      options.filter((option) => option.templateId !== 'newsletterEmail'),
+  },
 })

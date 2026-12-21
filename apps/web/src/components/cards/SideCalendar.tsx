@@ -9,20 +9,25 @@ import EventCard from "./EventCard"
 
 function SideCalendar() {
   const [date, setDate] = useState<Date | undefined>(new Date())
-  const [events, setEvents] = useState<{ title: string; datetime: string; slug: string }[]>([])
+  const [eventResult, setEventResult] = useState<{
+    date: Date
+    events: { title: string; datetime: string; slug: string }[]
+  }>()
+  const events = eventResult?.date === date ? eventResult?.events ?? [] : []
 
   useEffect(() => {
     if (!date) return
+    const controller = new AbortController()
 
     const fetchEvents = async () => {
       try {
-        // Convert local date to UTC to avoid timezone assumptions on server
+        // Preserve the selected calendar day when sending it to the server.
         const utcDate = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()))
         const formattedDate = utcDate.toISOString().split("T")[0]
 
         const params = new URLSearchParams({ date: formattedDate })
 
-        const res = await fetch(`/api/get_events?${params.toString()}`)
+        const res = await fetch(`/api/get_events?${params.toString()}`, { signal: controller.signal })
 
         if (!res.ok) {
           throw new Error("Network response was not ok")
@@ -31,23 +36,24 @@ function SideCalendar() {
         const parsed = EventsResponseSchema.safeParse(await res.json())
         if (!parsed.success) {
           console.error("Unexpected events response shape:", parsed.error)
-          setEvents([])
           return
         }
 
-        setEvents(
-          parsed.data.events.map((event) => ({
+        if (controller.signal.aborted) return
+        setEventResult({
+          date,
+          events: parsed.data.events.map((event) => ({
             title: event.title,
             datetime: event.date,
             slug: event.slug,
-          }))
-        )
+          })),
+        })
       } catch (error) {
-        console.error("Failed to fetch events:", error)
-        setEvents([])
+        if (!controller.signal.aborted) console.error("Failed to fetch events:", error)
       }
     }
     fetchEvents()
+    return () => controller.abort()
   }, [date])
 
   return (
