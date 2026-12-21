@@ -1,16 +1,14 @@
 import { defineQuery } from "next-sanity";
 
-import { urlFor } from "@/sanity/image";
-import { sanityFetch } from "@/sanity/live";
-
-import { SlideSchema } from "@/schemas/backend_schemas/homePageSchema";
-import { CategoriesSchema, LinkSchema } from "@/schemas/backend_schemas/CategoriesSchema";
-
 import ArticlesSection from "@/components/cards/ArticlesSection";
 import Main from "@/components/home/Main";
 import Slider from "@/components/home/Slider";
 import { Header } from "@/components/layout/Header";
 import Navbar from "@/components/layout/Navbar";
+import { urlFor } from "@/sanity/image";
+import { sanityFetch } from "@/sanity/live";
+import { CategoriesSchema, LinkSchema } from "@/schemas/backend_schemas/CategoriesSchema";
+import { SlideSchema } from "@/schemas/backend_schemas/homePageSchema";
 
 const HOME_PAGE_QUERY = defineQuery(`
   *[_type == "general"][0]{
@@ -73,7 +71,7 @@ export default async function Home() {
     : {
       label: "Support Us",
       openInNewTab: false,
-      url: "/supportus",
+      url: "https://sebsna.org/donate/",
     };
 
   const about = aboutParsed.success

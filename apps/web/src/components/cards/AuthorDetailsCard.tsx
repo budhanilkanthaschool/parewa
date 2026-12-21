@@ -5,7 +5,7 @@ import { Badge } from "../ui/badge";
 
 type AuthorDetailsCardProps = {
   displayName: string;
-  role: string;
+  role?: string | null;
   publishedAt: string;
   tags: string[];
   displayPictureUrl: string;

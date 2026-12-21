@@ -11,7 +11,7 @@ type MostReadCardProps = {
 };
 
 function MostReadCard({ article, className }: MostReadCardProps) {
-  const authorLabel = article.author.displayName;
+  const authorLabel = article.author?.displayName ?? 'Unknown author';
 
   const imageUrl = article.featuredImage?.asset?._ref
     ? urlFor(article.featuredImage).width(200).height(200).url()

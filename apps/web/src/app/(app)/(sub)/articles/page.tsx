@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { defineQuery } from 'next-sanity'
 
 import CategoryArticlesSection from '@/components/cards/CategoryArticles';
@@ -8,13 +8,7 @@ import { sanityFetch } from '@/sanity/live';
 import { ArticlesResultSchema } from '@/schemas/backend_schemas/homePageSchema'
 
 interface Props {
-  searchParams: Promise<{
-    category?: string;
-    page?: string;
-    query?: string;
-    startDate?: string;
-    endDate?: string;
-  }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
 const ARTICLES_QUERY = defineQuery(`
@@ -76,15 +70,20 @@ const ARTICLES_QUERY = defineQuery(`
   }
 `)
 
+function firstParam(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
 async function Page({ searchParams }: Props) {
+  const params = await searchParams;
 
-  const SearchParams = await searchParams;
-
-  const category = (SearchParams.category || '').trim();
-  const currentPage = Math.max(1, Number.parseInt(SearchParams.page || '1', 10) || 1);
-  const search_string = (SearchParams.query || '').trim();
-  const startDate = SearchParams.startDate || '1970-01-01';
-  const endDate = SearchParams.endDate || '9999-12-01';
+  const category = firstParam(params.category)?.trim() ?? '';
+  const requestedPage = Number.parseInt(firstParam(params.page) ?? '1', 10);
+  const maxPage = Math.floor(Number.MAX_SAFE_INTEGER / ITEMS_PER_PAGE);
+  const currentPage = requestedPage > 0 ? Math.min(requestedPage, maxPage) : 1;
+  const search_string = firstParam(params.query)?.trim() ?? '';
+  const startDate = firstParam(params.startDate);
+  const endDate = firstParam(params.endDate);
 
   const start = (currentPage - 1) * ITEMS_PER_PAGE;
   const end = start + ITEMS_PER_PAGE;
@@ -96,8 +95,8 @@ async function Page({ searchParams }: Props) {
       category,
       search_string,
       searchPattern,
-      startDate,
-      endDate,
+      startDate: startDate || '1970-01-01',
+      endDate: endDate || '9999-12-01',
       start,
       end,
     },
@@ -116,7 +115,14 @@ async function Page({ searchParams }: Props) {
 
   const totalPages = Math.max(1, Math.ceil(totalArticles / ITEMS_PER_PAGE));
 
-  const safeCurrentPage = Math.min(currentPage, totalPages)
+  if (currentPage > totalPages) {
+    const filters = new URLSearchParams({ page: String(totalPages) });
+    if (category) filters.set('category', category);
+    if (search_string) filters.set('query', search_string);
+    if (startDate) filters.set('startDate', startDate);
+    if (endDate) filters.set('endDate', endDate);
+    redirect(`/articles?${filters}`);
+  }
 
   return (
     <div className='min-h-screen px-10 mt-4'>
@@ -131,12 +137,12 @@ async function Page({ searchParams }: Props) {
 
       <div className="m-5 mt-8 mx-auto">
         <ArticlesPagination
-          currentPage={safeCurrentPage}
+          currentPage={currentPage}
           totalPages={totalPages}
           category={category}
           query={search_string}
-          startDate={SearchParams.startDate}
-          endDate={SearchParams.endDate}
+          startDate={startDate}
+          endDate={endDate}
         />
       </div>
     </div>

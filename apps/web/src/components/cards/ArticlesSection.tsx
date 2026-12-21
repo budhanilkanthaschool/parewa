@@ -96,7 +96,7 @@ function MainArticleCard({ article }: { article: Article }) {
         {article.title}
       </div>
       <div className="author font-extralight text-base text-primary mt-1 font-mono">
-        {article.author.displayName}
+        {article.author?.displayName ?? "Unknown author"}
       </div>
       <div className="author w-full font-serif text-base font-light text-foreground group-hover:text-primary sm:w-[80%]">
         {article.oneLiner}
@@ -137,7 +137,7 @@ function SideArticleCard({ article }: { article: Article }) {
           {article.title}
         </h3>
         <div className="author font-extralight text-base text-primary mt-1 font-mono">
-          {article.author.displayName}
+          {article.author?.displayName ?? "Unknown author"}
         </div>
         <div className="author w-full font-serif text-base font-light text-foreground group-hover:text-primary sm:w-[80%] line-clamp-3">
           {article.oneLiner}

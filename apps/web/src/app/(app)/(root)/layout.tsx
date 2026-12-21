@@ -7,9 +7,7 @@ import { defineQuery } from "next-sanity";
 import Footer from "@/components/layout/Footer";
 import { AppSidebar } from "@/components/layout/Sidebar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
-
 import { inter, notoSerif, oswald, roboto,robotoMono } from "@/lib/fonts";
-
 import { sanityFetch, SanityLive } from "@/sanity/live";
 
 const HOME_LAYOUT_QUERY = defineQuery(`

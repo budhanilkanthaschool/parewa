@@ -106,8 +106,8 @@ export default async function RootLayout({
               <SubHeader
                 title={general?.logoText ?? ""}
                 contribute={{
-                  title: general?.supportUs?.label ?? "",
-                  link: general?.supportUs?.url ?? "",
+                  title: supportUs.label,
+                  link: supportUs.url,
                 }}
               />
               <div className="w-full border-l">

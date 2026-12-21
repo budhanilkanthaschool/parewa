@@ -8,6 +8,7 @@ function EventCard({ title, datetime }: EventProps) {
     ? new Date(datetime).toLocaleString("en-US", {
       dateStyle: "medium",
       timeStyle: "short",
+      timeZone: "Asia/Kathmandu",
     })
     : "Date TBA";
 

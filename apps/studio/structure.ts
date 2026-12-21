@@ -38,7 +38,6 @@ const structure: StructureResolver = (S) =>
               S.documentTypeListItem('link').title('Links'),
               S.documentTypeListItem('slider').title('Sliders'),
               S.documentTypeListItem('socials').title('Social Links'),
-              S.documentTypeListItem('newsletterEmail').title('Newsletter Emails'),
             ])
         ),
 
