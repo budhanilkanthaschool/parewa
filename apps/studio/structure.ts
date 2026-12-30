@@ -11,7 +11,8 @@ const structure: StructureResolver = (S) =>
             .title('Content')
             .items([
               S.documentTypeListItem('article').title('Articles'),
-              S.documentTypeListItem('event').title('Events')
+              S.documentTypeListItem('event').title('Events'),
+              S.documentTypeListItem('announcement').title('Announcements')
             ])
         ),
 

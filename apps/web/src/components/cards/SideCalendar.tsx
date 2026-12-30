@@ -1,92 +1,128 @@
-"use client"
+"use client";
 
-import { useEffect, useState } from "react"
+import { useEffect, useState } from "react";
+import { format, parseISO, startOfMonth } from "date-fns";
+import { CalendarDays } from "lucide-react";
 
-import { Calendar } from "@/components/ui/calendar"
-import { EventsResponseSchema } from "@/schemas/backend_schemas/eventsSchema"
+import { Calendar } from "@/components/ui/calendar";
+import { eventDayKey } from "@/lib/event-dates";
+import { type Event, EventsResponseSchema } from "@/schemas/backend_schemas/eventsSchema";
 
-import EventCard from "./EventCard"
+import EventCard from "./EventCard";
 
-function SideCalendar() {
-  const [date, setDate] = useState<Date | undefined>(new Date())
-  const [eventResult, setEventResult] = useState<{
-    date: Date
-    events: { title: string; datetime: string; slug: string }[]
-  }>()
-  const events = eventResult?.date === date ? eventResult?.events ?? [] : []
+type MonthResult =
+  | { month: string; eventsByDay: Map<string, Event[]> }
+  | { month: string; error: true };
+
+export default function SideCalendar({ today }: { today: string }) {
+  const todayDate = parseISO(today);
+  const [selected, setSelected] = useState(todayDate);
+  const [month, setMonth] = useState(() => startOfMonth(todayDate));
+  const [hovered, setHovered] = useState<Date>();
+  const [focused, setFocused] = useState<Date>();
+  const [result, setResult] = useState<MonthResult>();
+  const [attempt, setAttempt] = useState(0);
+  const monthKey = format(month, "yyyy-MM");
 
   useEffect(() => {
-    if (!date) return
-    const controller = new AbortController()
+    const controller = new AbortController();
 
-    const fetchEvents = async () => {
+    async function fetchMonth() {
       try {
-        // Preserve the selected calendar day when sending it to the server.
-        const utcDate = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()))
-        const formattedDate = utcDate.toISOString().split("T")[0]
+        const params = new URLSearchParams({ month: monthKey });
+        const response = await fetch(`/api/get_events?${params}`, { signal: controller.signal });
+        if (!response.ok) throw new Error("Could not load events");
 
-        const params = new URLSearchParams({ date: formattedDate })
+        const parsed = EventsResponseSchema.safeParse(await response.json());
+        if (!parsed.success || !parsed.data.success) throw new Error("Invalid events response");
 
-        const res = await fetch(`/api/get_events?${params.toString()}`, { signal: controller.signal })
-
-        if (!res.ok) {
-          throw new Error("Network response was not ok")
+        const eventsByDay = new Map<string, Event[]>();
+        for (const event of parsed.data.events) {
+          const day = eventDayKey(new Date(event.date));
+          const events = eventsByDay.get(day) ?? [];
+          events.push(event);
+          eventsByDay.set(day, events);
         }
-
-        const parsed = EventsResponseSchema.safeParse(await res.json())
-        if (!parsed.success) {
-          console.error("Unexpected events response shape:", parsed.error)
-          return
-        }
-
-        if (controller.signal.aborted) return
-        setEventResult({
-          date,
-          events: parsed.data.events.map((event) => ({
-            title: event.title,
-            datetime: event.date,
-            slug: event.slug,
-          })),
-        })
-      } catch (error) {
-        if (!controller.signal.aborted) console.error("Failed to fetch events:", error)
+        if (!controller.signal.aborted) setResult({ month: monthKey, eventsByDay });
+      } catch {
+        if (!controller.signal.aborted) setResult({ month: monthKey, error: true });
       }
     }
-    fetchEvents()
-    return () => controller.abort()
-  }, [date])
+
+    void fetchMonth();
+    return () => controller.abort();
+  }, [monthKey, attempt]);
+
+  function changeMonth(nextMonth: Date) {
+    setMonth(nextMonth);
+    setSelected(format(nextMonth, "yyyy-MM") === today.slice(0, 7) ? todayDate : startOfMonth(nextMonth));
+    setHovered(undefined);
+    setFocused(undefined);
+  }
+
+  const currentResult = result?.month === monthKey ? result : undefined;
+  const eventsByDay = currentResult && "eventsByDay" in currentResult ? currentResult.eventsByDay : undefined;
+  const previewDate = hovered ?? focused ?? selected;
+  const events = eventsByDay?.get(format(previewDate, "yyyy-MM-dd")) ?? [];
 
   return (
-    <div className="flex flex-col gap-5 md:w-[23vw]">
-      <div className="mx-auto flex w-full flex-col max-w-[25rem]">
-        <Calendar
-          mode="single"
-          selected={date}
-          onSelect={setDate}
-          className="w-full font-sans"
-        />
+    <aside aria-label="School events" className="mx-auto w-full max-w-sm self-start border border-border bg-card font-sans lg:mx-0 lg:w-80 lg:shrink-0">
+      <div className="flex items-center gap-2.5 border-b-2 border-secondary bg-primary px-4 py-2.5 text-primary-foreground">
+        <CalendarDays className="size-4" aria-hidden="true" />
+        <h2 className="font-heading text-xl font-normal tracking-wide uppercase">Events</h2>
       </div>
-      <div className="flex flex-col gap-3 px-10">
-        <div className="title font-heading text-2xl w-full text-center text-primary-foreground p-2 relative isolate">
-          <div
-            className="absolute inset-0 -z-10 mx-auto w-2/3 min-w-[6.25rem] max-w-[12.5rem] bg-primary"
-            style={{ clipPath: "polygon(15% 0%, 100% 0%, 85% 100%, 0% 100%)" }}
-          ></div>
-          Events
+      <Calendar
+        mode="single"
+        required
+        today={todayDate}
+        month={month}
+        onMonthChange={changeMonth}
+        selected={selected}
+        onSelect={setSelected}
+        onDayMouseEnter={(day) => setHovered(day)}
+        onDayMouseLeave={() => setHovered(undefined)}
+        onDayFocus={(day) => {
+          setHovered(undefined);
+          setFocused(day);
+        }}
+        onDayBlur={() => setFocused(undefined)}
+        showOutsideDays={false}
+        modifiers={{ hasEvents: (day) => !!eventsByDay?.has(format(day, "yyyy-MM-dd")) }}
+        modifiersClassNames={{
+          hasEvents: "after:pointer-events-none after:absolute after:bottom-1 after:left-1/2 after:z-20 after:size-1 after:-translate-x-1/2 after:rounded-full after:bg-secondary",
+        }}
+        className="w-full bg-card px-3 py-3 font-sans"
+      />
+      <div aria-live="polite" className="min-h-28 border-t border-border">
+        <div className="border-b border-border bg-accent px-4 py-2">
+          <h3 className="font-heading text-lg font-normal">
+            <time dateTime={format(previewDate, "yyyy-MM-dd")}>{format(previewDate, "EEEE, MMMM d")}</time>
+          </h3>
         </div>
-
-        <div className="cards flex flex-col gap-3">
-          {events.length === 0 ? (
-            <p className="mt-6 text-center text-lg text-muted-foreground">No events</p>
-          ) : (
-            events.map((event) => (
-              <EventCard key={event.slug} title={event.title} datetime={event.datetime} />
-            ))
-          )}
-        </div>
+        {!currentResult ? (
+          <p className="px-4 py-4 text-sm font-normal text-foreground/70">Loading events…</p>
+        ) : "error" in currentResult ? (
+          <p className="px-4 py-4 text-sm font-normal">
+            Events couldn’t load.{" "}
+            <button
+              type="button"
+              className="font-semibold text-primary underline underline-offset-2"
+              onClick={() => {
+                setResult(undefined);
+                setAttempt(attempt + 1);
+              }}
+            >
+              Try again
+            </button>
+          </p>
+        ) : events.length === 0 ? (
+          <p className="px-4 py-4 text-sm font-normal text-foreground/70">No events scheduled.</p>
+        ) : (
+          <ol className="divide-y divide-border">
+            {events.map((event) => <EventCard key={event._id} event={event} />)}
+          </ol>
+        )}
       </div>
-    </div>
-  )
+    </aside>
+  );
 }
-
-export default SideCalendar

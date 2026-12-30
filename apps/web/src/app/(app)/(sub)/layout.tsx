@@ -58,7 +58,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
 
-  const { data: general } = await sanityFetch({ query: SUB_LAYOUT_QUERY });
+  const { data: general } = await sanityFetch({ query: SUB_LAYOUT_QUERY, revalidate: 30 });
 
   const categories = general?.categories?.flatMap((category) => {
     const parsed = CategoriesSchema.safeParse(category);
@@ -121,7 +121,7 @@ export default async function RootLayout({
               </div>
             </div>
             <Footer />
-            <SanityLive />
+            <SanityLive action="refresh" />
           </SidebarInset>
         </SidebarProvider>
       </body>

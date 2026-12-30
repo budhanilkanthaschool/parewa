@@ -1,4 +1,5 @@
 // Content
+import announcement from './schemas/content/announcement'
 import article from './schemas/content/article'
 import event from './schemas/content/event'
 
@@ -26,6 +27,7 @@ import credit from './schemas/settings/credit'
 import general from './schemas/settings/general'
 
 export const schemaTypes = [
+  announcement,
   article,
   event,
   alumni,

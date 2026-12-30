@@ -2,11 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { defineQuery } from "next-sanity";
 import { z } from "zod";
 
-import { client } from "@/sanity/client";
+import { sanityFetch } from "@/sanity/live";
 import { DateStringSchema } from "@/schemas/backend_schemas/dateStringSchema";
+import { EventSchema } from "@/schemas/backend_schemas/eventsSchema";
 
 const GET_EVENTS_QUERY = defineQuery(`
-  *[_type == "event" && date >= $startDate && date < $endDate]{
+  *[_type == "event" && dateTime(date) >= dateTime($startDate) && dateTime(date) < dateTime($endDate)]
+  | order(dateTime(date) asc, _id asc) {
+    _id,
     date,
     location,
     "slug": slug.current,
@@ -14,35 +17,49 @@ const GET_EVENTS_QUERY = defineQuery(`
   }
 `)
 
+const EventRangeSchema = z.union([
+  z.object({ date: DateStringSchema, month: z.null() }),
+  z.object({ date: z.null(), month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/) }),
+]);
+
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
 
-    const date = searchParams.get("date");
-
-    const schemaVerification = DateStringSchema.safeParse(date);
+    const schemaVerification = EventRangeSchema.safeParse({
+      date: searchParams.get("date"),
+      month: searchParams.get("month"),
+    });
 
     if (!schemaVerification.success) {
       return NextResponse.json({
         success: false,
-        message: "Invalid date format. Expected format: yyyy-mm-dd",
+        message: "Provide a date (yyyy-mm-dd) or a month (yyyy-mm).",
         errors: z.treeifyError(schemaVerification.error),
       },
         { status: 400 }
       );
     }
 
-    // Match the calendar day in the timezone used by Sanity Studio.
-    const startDate = new Date(`${schemaVerification.data}T00:00:00+05:45`);
-    const endDate = new Date(startDate);
-    endDate.setUTCDate(endDate.getUTCDate() + 1);
+    const { date, month } = schemaVerification.data;
+    const startDay = date ?? `${month}-01`;
+    // Calculate the next calendar boundary before converting Kathmandu midnight to UTC.
+    const nextDay = new Date(`${startDay}T00:00:00Z`);
+    if (month) nextDay.setUTCMonth(nextDay.getUTCMonth() + 1);
+    else nextDay.setUTCDate(nextDay.getUTCDate() + 1);
+    const utcFromKathmandu = (day: string) => new Date(`${day}T00:00:00+05:45`).toISOString();
 
-    const events = await client.fetch(GET_EVENTS_QUERY,
-      {
-        startDate: startDate.toISOString(),
-        endDate: endDate.toISOString(),
-      }
-    )
+    const { data } = await sanityFetch({
+      query: GET_EVENTS_QUERY,
+      params: {
+        startDate: utcFromKathmandu(startDay),
+        endDate: utcFromKathmandu(nextDay.toISOString().split("T")[0]),
+      },
+    });
+    const events = data.flatMap((event) => {
+      const result = EventSchema.safeParse(event);
+      return result.success ? [result.data] : [];
+    });
 
     return NextResponse.json({
       success: true,
@@ -57,7 +74,6 @@ export async function GET(request: NextRequest) {
       {
         success: false,
         message: "Internal server error",
-        error: error instanceof Error ? error.message : "Unknown error",
       },
       { status: 500 }
     );

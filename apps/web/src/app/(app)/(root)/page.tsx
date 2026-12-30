@@ -38,7 +38,7 @@ const HOME_PAGE_QUERY = defineQuery(`
 
 export default async function Home() {
 
-  const { data: home } = await sanityFetch({ query: HOME_PAGE_QUERY });
+  const { data: home } = await sanityFetch({ query: HOME_PAGE_QUERY, revalidate: 30 });
 
   const slides = home?.sliders?.flatMap((slide) => {
     const parsed = SlideSchema.safeParse(slide);

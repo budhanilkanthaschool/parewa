@@ -1,10 +1,11 @@
 import { z } from "zod";
 
 export const EventSchema = z.object({
+  _id: z.string(),
   title: z.string().min(1),
-  date: z.string(),
-  slug: z.string(),
-  location: z.string().min(1),
+  date: z.iso.datetime({ offset: true }),
+  slug: z.string().nullish(),
+  location: z.string().nullish(),
 });
 
 export const EventsResponseSchema = z.object({

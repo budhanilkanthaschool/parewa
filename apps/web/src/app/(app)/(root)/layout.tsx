@@ -4,6 +4,7 @@ export { metadata } from "@/lib/site-config";
 
 import { defineQuery } from "next-sanity";
 
+import Announcement from "@/components/home/Announcement";
 import Footer from "@/components/layout/Footer";
 import { AppSidebar } from "@/components/layout/Sidebar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
@@ -54,7 +55,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
 
-  const { data: general } = await sanityFetch({ query: HOME_LAYOUT_QUERY });
+  const { data: general } = await sanityFetch({ query: HOME_LAYOUT_QUERY, revalidate: 30 });
 
   return (
     <html
@@ -69,8 +70,9 @@ export default async function RootLayout({
           <AppSidebar general={general} />
           <SidebarInset>
             {children}
+            <Announcement />
             <Footer />
-            <SanityLive />
+            <SanityLive action="refresh" />
           </SidebarInset>
         </SidebarProvider>
       </body>
