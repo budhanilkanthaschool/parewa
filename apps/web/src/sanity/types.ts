@@ -438,6 +438,25 @@ export type Category = {
   description?: string;
 };
 
+export type Announcement = {
+  _id: string;
+  _type: "announcement";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  title?: string;
+  message?: string;
+  image?: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    alt?: string;
+    _type: "image";
+  };
+  expiresAt?: string;
+};
+
 export type SanityImagePaletteSwatch = {
   _type: "sanity.imagePaletteSwatch";
   background?: string;
@@ -569,6 +588,7 @@ export type AllSanitySchemaTypes =
   | Role
   | House
   | Category
+  | Announcement
   | SanityImagePaletteSwatch
   | SanityImagePalette
   | SanityImageDimensions
@@ -1102,31 +1122,14 @@ export type SUB_LAYOUT_QUERY_RESULT = {
 
 // Source: ../web/src/app/api/(frontend_queries)/get_events/route.ts
 // Variable: GET_EVENTS_QUERY
-// Query: *[_type == "event" && date >= $startDate && date < $endDate]{    date,    location,    "slug": slug.current,    title  }
+// Query: *[_type == "event" && dateTime(date) >= dateTime($startDate) && dateTime(date) < dateTime($endDate)]  | order(dateTime(date) asc, _id asc) {    _id,    date,    location,    "slug": slug.current,    title  }
 export type GET_EVENTS_QUERY_RESULT = Array<{
+  _id: string;
   date: string | null;
   location: string | null;
   slug: string | null;
   title: string | null;
 }>;
-
-// Source: ../web/src/app/api/(user_action)/subscribe_newsletter/route.ts
-// Variable: SUBSCRIBE_NEWSLETTER_QUERY
-// Query: *[_type == "newsletterEmail" && email == $email]{    _id,    email,    subscribed  }[0]
-export type SUBSCRIBE_NEWSLETTER_QUERY_RESULT = {
-  _id: string;
-  email: string | null;
-  subscribed: boolean | null;
-} | null;
-
-// Source: ../web/src/app/api/(user_action)/unsubscribe_newsletter/route.ts
-// Variable: UNSUBSCRIBE_NEWSLETTER_QUERY
-// Query: *[_type == "newsletterEmail" && email == $email]{    _id,    email,    subscribed  }[0]
-export type UNSUBSCRIBE_NEWSLETTER_QUERY_RESULT = {
-  _id: string;
-  email: string | null;
-  subscribed: boolean | null;
-} | null;
 
 // Source: ../web/src/components/cards/ArticlesSection.tsx
 // Variable: ARTICLES_CARD_QUERY
@@ -1226,9 +1229,28 @@ export type ARTICLES_CARD_QUERY_RESULT = Array<{
     | null;
 }>;
 
+// Source: ../web/src/components/home/Announcement.tsx
+// Variable: ANNOUNCEMENT_QUERY
+// Query: *[    _type == "announcement" && defined(title) && defined(message) &&    (!defined(expiresAt) || dateTime(expiresAt) > dateTime(now()))  ] | order(_updatedAt desc)[0] {    _id,    _rev,    title,    message,    image,    "imageAlt": image.alt  }
+export type ANNOUNCEMENT_QUERY_RESULT = {
+  _id: string;
+  _rev: string;
+  title: string | null;
+  message: string | null;
+  image: {
+    asset?: SanityImageAssetReference;
+    media?: unknown;
+    hotspot?: SanityImageHotspot;
+    crop?: SanityImageCrop;
+    alt?: string;
+    _type: "image";
+  } | null;
+  imageAlt: string | null;
+} | null;
+
 // Source: ../web/src/components/home/Main.tsx
 // Variable: MAIN_ARTICLES_QUERY
-// Query: *[_type == "article"] | order(_createdAt desc)[0...3]{    _id,    "slug": slug.current,    title,    oneLiner,    featuredImage,    publishedAt,    tags,    category->{      _id,      title,      "slug": slug.current    },    author->{      ...,      "role": role->title,      "position": position->title,      "department": department->title,      "house": house->title,      "displayName": select(        _type == "student" => roll + " " + fullName,        _type == "teacher" => fullName,        _type == "alumni" => roll + " " + fullName,        _type == "guest" => fullName,        fullName      )    }  }
+// Query: *[_type == "article"] | order(publishedAt desc)[0...3]{    _id,    "slug": slug.current,    title,    oneLiner,    featuredImage,    publishedAt,    tags,    category->{      _id,      title,      "slug": slug.current    },    author->{      ...,      "role": role->title,      "position": position->title,      "department": department->title,      "house": house->title,      "displayName": select(        _type == "student" => roll + " " + fullName,        _type == "teacher" => fullName,        _type == "alumni" => roll + " " + fullName,        _type == "guest" => fullName,        fullName      )    }  }
 export type MAIN_ARTICLES_QUERY_RESULT = Array<{
   _id: string;
   slug: string | null;
@@ -1357,11 +1379,10 @@ declare module "@sanity/client" {
     '\n  *[_type == "article" && slug.current == $slug][0]{\n    ...,\n    "slug": slug.current,\n    author->{\n      ...,\n      "role": role->title,\n      "position": position->title,\n      "department": department->title,\n      "house": house->title,\n      "displayName": select(\n        _type == "student" => roll + " " + fullName,\n        _type == "teacher" => fullName,\n        _type == "alumni" => roll + " " + fullName,\n        fullName\n      )\n    },\n    category->{\n      _id,\n      title,\n      "slug": slug.current\n    },\n    "relatedArticles": *[\n      _type == "article" &&\n      _id != ^._id &&\n      category._ref == ^.category._ref\n    ] | order(publishedAt desc)[0...3]{\n      _id,\n      "slug": slug.current,\n      title,\n      oneLiner,\n      featuredImage,\n      publishedAt,\n      tags,\n      category->{\n        _id,\n        title,\n        "slug": slug.current\n      },\n      author->{\n        ...,\n        "role": role->title,\n        "position": position->title,\n        "department": department->title,\n        "house": house->title,\n        "displayName": select(\n          _type == "student" => roll + " " + fullName,\n          _type == "teacher" => fullName,\n          _type == "alumni" => roll + " " + fullName,\n          _type == "guest" => fullName,\n          fullName\n        )\n      }\n    },\n    "latestArticles": *[\n      _type == "article" &&\n      _id != ^._id\n    ] | order(publishedAt desc)[0...2]{\n      _id,\n      "slug": slug.current,\n      title,\n      oneLiner,\n      featuredImage,\n      publishedAt,\n      tags,\n      category->{\n        _id,\n        title,\n        "slug": slug.current\n      },\n      author->{\n        ...,\n        "role": role->title,\n        "position": position->title,\n        "department": department->title,\n        "house": house->title,\n        "displayName": select(\n          _type == "student" => roll + " " + fullName,\n          _type == "teacher" => fullName,\n          _type == "alumni" => roll + " " + fullName,\n          _type == "guest" => fullName,\n          fullName\n        )\n      }\n    }\n  }\n': ARTICLE_DETAIL_QUERY_RESULT;
     '\n  {\n    "total": count(*[\n      _type == "article" &&\n      ($category == "" || category->slug.current == $category) &&\n      publishedAt >= $startDate &&\n      publishedAt < $endDate &&\n      (\n        $search_string == "" ||\n        title match $searchPattern ||\n        oneLiner match $searchPattern ||\n        pt::text(content) match $searchPattern ||\n        category->title match $searchPattern ||\n        count(tags[@ match $searchPattern]) > 0\n      )\n    ]),\n    "articles": *[\n      _type == "article" &&\n      ($category == "" || category->slug.current == $category) &&\n      publishedAt >= $startDate &&\n      publishedAt < $endDate &&\n      (\n        $search_string == "" ||\n        title match $searchPattern ||\n        oneLiner match $searchPattern ||\n        pt::text(content) match $searchPattern ||\n        category->title match $searchPattern ||\n        count(tags[@ match $searchPattern]) > 0\n      )\n    ] | order(publishedAt desc) [$start...$end] {\n      _id,\n      "slug": slug.current,\n      title,\n      oneLiner,\n      featuredImage,\n      publishedAt,\n      tags,\n      "category": category->{\n        _id,\n        title,\n        "slug": slug.current\n      },\n      author->{\n        ...,\n        "role": role->title,\n        "position": position->title,\n        "department": department->title,\n        "house": house->title,\n        "displayName": select(\n          _type == "student" => roll + " " + fullName,\n          _type == "teacher" => fullName,\n          _type == "alumni" => roll + " " + fullName,\n          fullName\n        )\n      }\n    }\n  }\n': ARTICLES_QUERY_RESULT;
     '\n  *[_type == "general"][0]{\n    logoText,\n    categories[]->{\n      _id,\n      "slug": slug.current,\n       title \n    },\n    socials[]->{\n      "icon": icon.name,\n      label,\n      platform,\n      url\n    },\n    privacy,\n    terms,\n    sebsdb->{\n      label,\n      openInNewTab,\n      url\n    },\n    supportUs->{\n      label,\n      openInNewTab,\n      url\n    },\n    about->{\n      label,\n      openInNewTab,\n      url\n    },\n    links[]->{\n      label,\n      openInNewTab,\n      url\n    }\n  }\n': SUB_LAYOUT_QUERY_RESULT;
-    '\n  *[_type == "event" && date >= $startDate && date < $endDate]{\n    date,\n    location,\n    "slug": slug.current,\n    title\n  }\n': GET_EVENTS_QUERY_RESULT;
-    '\n  *[_type == "newsletterEmail" && email == $email]{\n    _id,\n    email,\n    subscribed\n  }[0]\n':
-      SUBSCRIBE_NEWSLETTER_QUERY_RESULT | UNSUBSCRIBE_NEWSLETTER_QUERY_RESULT;
+    '\n  *[_type == "event" && dateTime(date) >= dateTime($startDate) && dateTime(date) < dateTime($endDate)]\n  | order(dateTime(date) asc, _id asc) {\n    _id,\n    date,\n    location,\n    "slug": slug.current,\n    title\n  }\n': GET_EVENTS_QUERY_RESULT;
     '\n  *[_type == "article" && category->slug.current == $category]\n  | order(publishedAt desc)[0...3] {\n    _id,\n    "slug": slug.current,\n    title,\n    oneLiner,\n    featuredImage,\n    publishedAt,\n    tags,\n    category->{\n      _id,\n      title,\n      "slug": slug.current\n    },\n    author->{\n      ...,\n      "role": role->title,\n      "position": position->title,\n      "department": department->title,\n      "house": house->title,\n      "displayName": select(\n        _type == "student" => roll + " " + fullName,\n        _type == "teacher" => fullName,\n        _type == "alumni" => roll + " " + fullName,\n        _type == "guest" => fullName,\n        fullName\n      )\n    }\n  }\n': ARTICLES_CARD_QUERY_RESULT;
-    '\n  *[_type == "article"] | order(_createdAt desc)[0...3]{\n    _id,\n    "slug": slug.current,\n    title,\n    oneLiner,\n    featuredImage,\n    publishedAt,\n    tags,\n    category->{\n      _id,\n      title,\n      "slug": slug.current\n    },\n    author->{\n      ...,\n      "role": role->title,\n      "position": position->title,\n      "department": department->title,\n      "house": house->title,\n      "displayName": select(\n        _type == "student" => roll + " " + fullName,\n        _type == "teacher" => fullName,\n        _type == "alumni" => roll + " " + fullName,\n        _type == "guest" => fullName,\n        fullName\n      )\n    }\n  }\n': MAIN_ARTICLES_QUERY_RESULT;
+    '\n  *[\n    _type == "announcement" && defined(title) && defined(message) &&\n    (!defined(expiresAt) || dateTime(expiresAt) > dateTime(now()))\n  ] | order(_updatedAt desc)[0] {\n    _id,\n    _rev,\n    title,\n    message,\n    image,\n    "imageAlt": image.alt\n  }\n': ANNOUNCEMENT_QUERY_RESULT;
+    '\n  *[_type == "article"] | order(publishedAt desc)[0...3]{\n    _id,\n    "slug": slug.current,\n    title,\n    oneLiner,\n    featuredImage,\n    publishedAt,\n    tags,\n    category->{\n      _id,\n      title,\n      "slug": slug.current\n    },\n    author->{\n      ...,\n      "role": role->title,\n      "position": position->title,\n      "department": department->title,\n      "house": house->title,\n      "displayName": select(\n        _type == "student" => roll + " " + fullName,\n        _type == "teacher" => fullName,\n        _type == "alumni" => roll + " " + fullName,\n        _type == "guest" => fullName,\n        fullName\n      )\n    }\n  }\n': MAIN_ARTICLES_QUERY_RESULT;
     '\n  *[_type == "general"][0]{\n    footerText,\n    footerCategories[]->{\n      "slug": slug.current,\n      title\n    },\n    footerSocials[]->{\n      "icon": icon.name,\n      label,\n      platform,\n      url\n    },\n    links[]->{\n      label,\n      openInNewTab,\n      url\n    },\n    privacy,\n    logoText\n  }\n': FOOTER_QUERY_RESULT;
   }
 }

@@ -1,5 +1,6 @@
 import { defineQuery } from 'next-sanity';
 
+import { eventDayKey } from '@/lib/event-dates';
 import { urlFor } from '@/sanity/image';
 import { sanityFetch } from '@/sanity/live';
 import { ArticlesResultSchema } from '@/schemas/backend_schemas/homePageSchema';
@@ -8,7 +9,7 @@ import MainStory from '../cards/MainStory';
 import SideCalendar from '../cards/SideCalendar';
 
 const MAIN_ARTICLES_QUERY = defineQuery(`
-  *[_type == "article"] | order(_createdAt desc)[0...3]{
+  *[_type == "article"] | order(publishedAt desc)[0...3]{
     _id,
     "slug": slug.current,
     title,
@@ -56,7 +57,7 @@ async function Main() {
           ? urlFor(article.featuredImage).url()
           : 'https://placehold.co/960x640/png',
         title: article.title,
-        author: article.author.displayName,
+        author: article.author?.displayName ?? 'Unknown author',
         one_liner: article.oneLiner ?? '',
         tag: typeof firstTag === 'string' ? firstTag : 'news',
         orientation: ORIENTATIONS[index % ORIENTATIONS.length],
@@ -70,8 +71,8 @@ async function Main() {
         Top Stories
       </span>
 
-      <div className="flex justify-between my-6 gap-5 md:gap-0 flex-col md:flex-row">
-        <div className='flex flex-col w-full xl:max-w-[55vw] gap-3'>
+      <div className="my-6 flex flex-col justify-between gap-6 lg:flex-row">
+        <div className='flex w-full min-w-0 flex-1 flex-col gap-3'>
           {stories.map((story) => (
             <MainStory
               key={story.slug}
@@ -85,7 +86,7 @@ async function Main() {
             />
           ))}
         </div>
-        <SideCalendar />
+        <SideCalendar today={eventDayKey(new Date())} />
       </div>
     </div>
   )

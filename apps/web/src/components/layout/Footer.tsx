@@ -32,7 +32,7 @@ const FOOTER_QUERY = defineQuery(`
 
 async function Footer() {
 
-  const { data: footer } = await sanityFetch({ query: FOOTER_QUERY });
+  const { data: footer } = await sanityFetch({ query: FOOTER_QUERY, revalidate: 30 });
 
   const socials = (footer?.footerSocials ?? []).filter(
     (s): s is SocialInt =>

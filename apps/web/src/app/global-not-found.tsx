@@ -1,4 +1,5 @@
 import "@/app/globals.css";
+
 import Link from "next/link";
 
 import { inter, notoSerif, oswald, roboto, robotoMono } from "@/lib/fonts";

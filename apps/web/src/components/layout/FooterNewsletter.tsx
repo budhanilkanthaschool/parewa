@@ -41,7 +41,10 @@ export default function FooterNewsletter({ privacyPolicyLink }: { privacyPolicyL
         }));
 
         if (response.ok && data.success) {
-          setStatus({ type: "success", text: "Successfully subscribed to the newsletter!" });
+          setStatus({
+            type: "success",
+            text: data.message ?? "Check your inbox for a confirmation link.",
+          });
           setEmail("");
         } else {
           setStatus({ type: "error", text: data.message ?? "Failed to subscribe. Please try again." });

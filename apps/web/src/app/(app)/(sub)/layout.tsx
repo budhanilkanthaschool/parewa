@@ -58,7 +58,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
 
-  const { data: general } = await sanityFetch({ query: SUB_LAYOUT_QUERY });
+  const { data: general } = await sanityFetch({ query: SUB_LAYOUT_QUERY, revalidate: 30 });
 
   const categories = general?.categories?.flatMap((category) => {
     const parsed = CategoriesSchema.safeParse(category);
@@ -106,8 +106,8 @@ export default async function RootLayout({
               <SubHeader
                 title={general?.logoText ?? ""}
                 contribute={{
-                  title: general?.supportUs?.label ?? "",
-                  link: general?.supportUs?.url ?? "",
+                  title: supportUs.label,
+                  link: supportUs.url,
                 }}
               />
               <div className="w-full border-l">
@@ -121,7 +121,7 @@ export default async function RootLayout({
               </div>
             </div>
             <Footer />
-            <SanityLive />
+            <SanityLive action="refresh" />
           </SidebarInset>
         </SidebarProvider>
       </body>

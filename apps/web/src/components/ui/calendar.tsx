@@ -7,6 +7,8 @@ import {
   DayPicker,
   getDefaultClassNames,
   type Locale,
+  type Root,
+  useDayPicker,
 } from "react-day-picker"
 
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -134,16 +136,7 @@ function Calendar({
         ...classNames,
       }}
       components={{
-        Root: ({ className, rootRef, ...props }) => {
-          return (
-            <div
-              data-slot="calendar"
-              ref={rootRef}
-              className={cn(className)}
-              {...props}
-            />
-          )
-        },
+        Root: CalendarRoot,
         Chevron: ({ className, orientation, ...props }) => {
           if (orientation === "left") {
             return (
@@ -161,9 +154,7 @@ function Calendar({
             <ChevronDownIcon className={cn("size-4", className)} {...props} />
           )
         },
-        DayButton: ({ ...props }) => (
-          <CalendarDayButton locale={locale} {...props} />
-        ),
+        DayButton: CalendarDayButton,
         WeekNumber: ({ children, ...props }) => {
           return (
             <td {...props}>
@@ -180,6 +171,10 @@ function Calendar({
   )
 }
 
+function CalendarRoot({ className, rootRef, ...props }: React.ComponentProps<typeof Root>) {
+  return <div data-slot="calendar" ref={rootRef} className={className} {...props} />
+}
+
 function CalendarDayButton({
   className,
   day,
@@ -188,6 +183,7 @@ function CalendarDayButton({
   ...props
 }: React.ComponentProps<typeof DayButton> & { locale?: Partial<Locale> }) {
   const defaultClassNames = getDefaultClassNames()
+  const { dayPickerProps } = useDayPicker()
 
   const ref = React.useRef<HTMLButtonElement>(null)
   React.useEffect(() => {
@@ -199,7 +195,7 @@ function CalendarDayButton({
       ref={ref}
       variant="ghost"
       size="icon"
-      data-day={day.date.toLocaleDateString(locale?.code)}
+      data-day={day.date.toLocaleDateString(locale?.code ?? dayPickerProps.locale?.code)}
       data-selected-single={
         modifiers.selected &&
         !modifiers.range_start &&

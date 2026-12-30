@@ -1,7 +1,6 @@
 import Link from "next/link";
 
 import { cn } from "@/lib/utils";
-
 import { Categories, Link as LinkType} from "@/schemas/backend_schemas/CategoriesSchema";
 
 function Navbar({

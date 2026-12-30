@@ -4,8 +4,8 @@
     "description": "Parewa News",
     "main": "index.js",
     "scripts": {
-        "dev": "pnpm --parallel --filter './apps/*' dev",
-        "build": "pnpm --recursive --filter './apps/*' build",
+        "dev": "pnpm --parallel --filter @parewa/studio --filter @parewa/web dev",
+        "build": "pnpm --recursive --filter @parewa/studio --filter @parewa/web build",
         "dev:web": "pnpm --filter @parewa/web dev",
         "dev:studio": "pnpm --filter @parewa/studio dev"
     },
